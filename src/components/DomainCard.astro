@@ -1,0 +1,96 @@
+---
+// src/components/DomainCard.astro
+import type { ProtectedDomain } from '../types';
+
+export interface Props {
+  domain: ProtectedDomain;
+}
+
+const { domain } = Astro.props;
+
+function getStatusClass(status?: string) {
+  const key = status || 'inactive';
+  const classes = {
+    active: 'status-active',
+    pending: 'status-pending',
+    inactive: 'status-inactive'
+  };
+  return classes[key as keyof typeof classes] || classes.inactive;
+}
+
+function getProtectionLevelColor(level?: string) {
+  const key = level || 'standard';
+  const colors = {
+    standard: 'text-blue-400',
+    enhanced: 'text-purple-400',
+    maximum: 'text-red-400'
+  };
+  return colors[key as keyof typeof colors] || colors.standard;
+}
+
+const whitelistIps = Array.isArray(domain.metadata.whitelist_ips) 
+  ? domain.metadata.whitelist_ips 
+  : [];
+---
+
+<div class="stat-card">
+  <div class="flex items-start justify-between mb-4">
+    <div class="flex-1">
+      <div class="flex items-center space-x-3 mb-2">
+        <h3 class="text-xl font-bold text-white">{domain.title}</h3>
+        <span class={`severity-badge ${getStatusClass(domain.metadata.activation_status?.key)}`}>
+          {domain.metadata.activation_status?.value || 'Inactive'}
+        </span>
+      </div>
+      <a href={domain.metadata.domain_url} target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300 text-sm transition-colors">
+        {domain.metadata.domain_url}
+      </a>
+    </div>
+    <div class={`text-2xl font-bold ${getProtectionLevelColor(domain.metadata.protection_level?.key)}`}>
+      {domain.metadata.protection_level?.value || 'Standard'}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+    <div class="bg-dark-900 rounded-lg p-3">
+      <div class="text-xs text-gray-400 mb-1">Owner</div>
+      <div class="text-sm font-medium text-white">{domain.metadata.owner_email}</div>
+    </div>
+
+    <div class="bg-dark-900 rounded-lg p-3">
+      <div class="text-xs text-gray-400 mb-1">Rate Limit</div>
+      <div class="text-sm font-medium text-white">
+        {domain.metadata.rate_limit || 'N/A'} req/min
+      </div>
+    </div>
+
+    <div class="bg-dark-900 rounded-lg p-3">
+      <div class="text-xs text-gray-400 mb-1">Attacks Blocked</div>
+      <div class="text-sm font-medium text-secondary-400">
+        {(domain.metadata.total_attacks_blocked || 0).toLocaleString()}
+      </div>
+    </div>
+  </div>
+
+  {whitelistIps.length > 0 && (
+    <div class="border-t border-dark-700 pt-4">
+      <div class="text-xs text-gray-400 mb-2">Whitelisted IPs</div>
+      <div class="flex flex-wrap gap-2">
+        {whitelistIps.map((ip) => (
+          <span class="px-3 py-1 bg-dark-900 text-gray-300 rounded-full text-xs font-mono">
+            {ip}
+          </span>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {domain.metadata.last_attack_blocked && (
+    <div class="border-t border-dark-700 pt-4 mt-4">
+      <div class="text-xs text-gray-400">Last attack blocked</div>
+      <div class="text-sm text-gray-300 mt-1">
+        {new Date(domain.metadata.last_attack_blocked).toLocaleString()}
+      </div>
+    </div>
+  )}
+</div>

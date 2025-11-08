@@ -1,0 +1,152 @@
+---
+// src/pages/index.astro
+import Layout from '../layouts/Layout.astro';
+import StatCard from '../components/StatCard.astro';
+import RecentLogs from '../components/RecentLogs.astro';
+import DomainStatusChart from '../components/DomainStatusChart.astro';
+import { getProtectedDomains, getSecurityLogs, getAttackPatterns } from '../lib/cosmic';
+
+const domains = await getProtectedDomains();
+const logs = await getSecurityLogs(10);
+const patterns = await getAttackPatterns();
+
+// Calculate statistics
+const activeDomains = domains.filter(d => d.metadata.activation_status?.key === 'active').length;
+const totalAttacksBlocked = domains.reduce((sum, d) => sum + (d.metadata.total_attacks_blocked || 0), 0);
+const recentAttacks = logs.length;
+const enabledPatterns = patterns.filter(p => p.metadata.enabled).length;
+
+// Calculate severity distribution
+const severityDistribution = logs.reduce((acc, log) => {
+  const severity = log.metadata.severity?.key || 'low';
+  acc[severity] = (acc[severity] || 0) + 1;
+  return acc;
+}, {} as Record<string, number>);
+
+const criticalCount = severityDistribution.critical || 0;
+const highCount = severityDistribution.high || 0;
+---
+
+<Layout title="WAF Security Dashboard">
+  <div class="space-y-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-4xl font-bold text-white mb-2">Security Dashboard</h1>
+        <p class="text-gray-400">Real-time monitoring and threat analysis</p>
+      </div>
+      <div class="flex items-center space-x-2 bg-dark-800 px-4 py-2 rounded-lg border border-dark-700">
+        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+        <span class="text-sm text-gray-300">System Active</span>
+      </div>
+    </div>
+
+    <!-- Statistics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <StatCard
+        title="Active Domains"
+        value={activeDomains.toString()}
+        total={domains.length}
+        icon="globe"
+        color="primary"
+      />
+      <StatCard
+        title="Total Attacks Blocked"
+        value={totalAttacksBlocked.toLocaleString()}
+        icon="shield"
+        color="secondary"
+      />
+      <StatCard
+        title="Recent Attacks"
+        value={recentAttacks.toString()}
+        subtitle="Last 24 hours"
+        icon="alert"
+        color="red"
+      />
+      <StatCard
+        title="Active Patterns"
+        value={enabledPatterns.toString()}
+        total={patterns.length}
+        icon="pattern"
+        color="green"
+      />
+    </div>
+
+    <!-- Alert Summary -->
+    {(criticalCount > 0 || highCount > 0) && (
+      <div class="bg-red-500/10 border border-red-500/20 rounded-lg p-6">
+        <div class="flex items-start space-x-4">
+          <div class="flex-shrink-0">
+            <svg class="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-lg font-semibold text-red-400 mb-1">Security Alert</h3>
+            <p class="text-gray-300">
+              {criticalCount > 0 && `${criticalCount} critical`}
+              {criticalCount > 0 && highCount > 0 && ' and '}
+              {highCount > 0 && `${highCount} high severity`}
+              {' '}threat{(criticalCount + highCount) > 1 ? 's' : ''} detected recently.
+            </p>
+          </div>
+          <a href="/logs" class="flex-shrink-0 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium">
+            View Details
+          </a>
+        </div>
+      </div>
+    )}
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Recent Logs (2/3 width) -->
+      <div class="lg:col-span-2">
+        <RecentLogs logs={logs} />
+      </div>
+
+      <!-- Domain Status Chart (1/3 width) -->
+      <div>
+        <DomainStatusChart domains={domains} />
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <a href="/domains" class="stat-card group cursor-pointer">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-white group-hover:text-primary-400 transition-colors">Manage Domains</h3>
+            <p class="text-gray-400 text-sm mt-1">Configure protection settings</p>
+          </div>
+          <svg class="w-6 h-6 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </a>
+
+      <a href="/patterns" class="stat-card group cursor-pointer">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-white group-hover:text-primary-400 transition-colors">Attack Patterns</h3>
+            <p class="text-gray-400 text-sm mt-1">View detection rules</p>
+          </div>
+          <svg class="w-6 h-6 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </a>
+
+      <a href="/logs" class="stat-card group cursor-pointer">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-semibold text-white group-hover:text-primary-400 transition-colors">View All Logs</h3>
+            <p class="text-gray-400 text-sm mt-1">Complete security history</p>
+          </div>
+          <svg class="w-6 h-6 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </a>
+    </div>
+  </div>
+</Layout>

@@ -1,0 +1,85 @@
+---
+// src/components/PatternCard.astro
+import type { AttackPattern } from '../types';
+
+export interface Props {
+  pattern: AttackPattern;
+}
+
+const { pattern } = Astro.props;
+
+function getSeverityClass(severity?: string) {
+  const key = severity || 'low';
+  const classes = {
+    critical: 'severity-critical',
+    high: 'severity-high',
+    medium: 'severity-medium',
+    low: 'severity-low'
+  };
+  return classes[key as keyof typeof classes] || classes.low;
+}
+
+const detectionLayers = Array.isArray(pattern.metadata.detection_layer) 
+  ? pattern.metadata.detection_layer 
+  : [];
+
+const examplePayloads = Array.isArray(pattern.metadata.example_payloads) 
+  ? pattern.metadata.example_payloads 
+  : [];
+---
+
+<div class="stat-card">
+  <div class="flex items-start justify-between mb-4">
+    <div class="flex-1">
+      <div class="flex items-center space-x-3 mb-2">
+        <h3 class="text-lg font-bold text-white">{pattern.metadata.pattern_name}</h3>
+        <span class={`severity-badge ${getSeverityClass(pattern.metadata.severity_level?.key)}`}>
+          {pattern.metadata.severity_level?.value || 'Low'}
+        </span>
+        {pattern.metadata.enabled && (
+          <span class="severity-badge status-active">Enabled</span>
+        )}
+      </div>
+      <p class="text-gray-400 text-sm">{pattern.metadata.attack_category?.value}</p>
+    </div>
+  </div>
+
+  <div class="bg-dark-900 rounded-lg p-4 mb-4">
+    <div class="text-xs text-gray-400 mb-2">Detection Pattern (Regex)</div>
+    <pre class="text-xs font-mono text-primary-400 overflow-x-auto">{pattern.metadata.detection_pattern}</pre>
+  </div>
+
+  {detectionLayers.length > 0 && (
+    <div class="mb-4">
+      <div class="text-xs text-gray-400 mb-2">Detection Layers</div>
+      <div class="flex flex-wrap gap-2">
+        {detectionLayers.map((layer) => (
+          <span class="px-3 py-1 bg-dark-900 text-gray-300 rounded-full text-xs">
+            {layer}
+          </span>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {pattern.metadata.mitigation_strategy && (
+    <div class="border-t border-dark-700 pt-4 mb-4">
+      <div class="text-xs text-gray-400 mb-2">Mitigation Strategy</div>
+      <div class="text-sm text-gray-300 prose prose-invert prose-sm max-w-none" set:html={pattern.metadata.mitigation_strategy} />
+    </div>
+  )}
+
+  {examplePayloads.length > 0 && (
+    <div class="border-t border-dark-700 pt-4">
+      <div class="text-xs text-gray-400 mb-2">Example Payloads</div>
+      <div class="space-y-2">
+        {examplePayloads.slice(0, 3).map((payload) => (
+          <pre class="text-xs font-mono text-red-400 bg-dark-900 p-2 rounded overflow-x-auto">{payload}</pre>
+        ))}
+        {examplePayloads.length > 3 && (
+          <p class="text-xs text-gray-500">+ {examplePayloads.length - 3} more examples</p>
+        )}
+      </div>
+    </div>
+  )}
+</div>

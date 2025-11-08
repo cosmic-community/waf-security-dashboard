@@ -1,0 +1,87 @@
+---
+// src/components/RecentLogs.astro
+import type { SecurityLog } from '../types';
+
+export interface Props {
+  logs: SecurityLog[];
+}
+
+const { logs } = Astro.props;
+
+function formatDate(dateString: string) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+  
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  return `${diffDays}d ago`;
+}
+
+function getSeverityClass(severity?: string) {
+  const key = severity || 'low';
+  const classes = {
+    critical: 'severity-critical',
+    high: 'severity-high',
+    medium: 'severity-medium',
+    low: 'severity-low'
+  };
+  return classes[key as keyof typeof classes] || classes.low;
+}
+---
+
+<div class="stat-card">
+  <div class="flex items-center justify-between mb-6">
+    <h2 class="text-xl font-bold text-white">Recent Security Events</h2>
+    <a href="/logs" class="text-primary-400 hover:text-primary-300 text-sm font-medium transition-colors">
+      View All →
+    </a>
+  </div>
+
+  {logs.length === 0 ? (
+    <div class="text-center py-8">
+      <svg class="w-12 h-12 text-gray-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+      <p class="text-gray-400">No recent security events</p>
+    </div>
+  ) : (
+    <div class="space-y-4">
+      {logs.slice(0, 5).map(log => (
+        <div class="border border-dark-700 rounded-lg p-4 hover:border-primary-500/30 transition-colors">
+          <div class="flex items-start justify-between mb-2">
+            <div class="flex-1">
+              <h3 class="font-semibold text-white mb-1">{log.title}</h3>
+              <p class="text-sm text-gray-400">{log.metadata.attack_type}</p>
+            </div>
+            <span class={`severity-badge ${getSeverityClass(log.metadata.severity?.key)}`}>
+              {log.metadata.severity?.value || 'Low'}
+            </span>
+          </div>
+          
+          <div class="flex items-center justify-between text-xs text-gray-500 mt-3">
+            <div class="flex items-center space-x-4">
+              <span class="flex items-center">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                {log.metadata.source_ip}
+              </span>
+              <span class="flex items-center">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                </svg>
+                {log.metadata.detected_by}
+              </span>
+            </div>
+            <span>{formatDate(log.created_at)}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</div>

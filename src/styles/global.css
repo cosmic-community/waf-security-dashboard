@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-gray-700;
+  }
+  
+  html {
+    @apply scroll-smooth;
+  }
+  
+  body {
+    @apply bg-dark-900 text-gray-100 antialiased;
+  }
+}
+
+@layer components {
+  .stat-card {
+    @apply bg-dark-800 border border-dark-700 rounded-lg p-6 hover:border-primary-500 transition-colors;
+  }
+  
+  .severity-badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold;
+  }
+  
+  .severity-critical {
+    @apply bg-red-500/10 text-red-400 border border-red-500/20;
+  }
+  
+  .severity-high {
+    @apply bg-orange-500/10 text-orange-400 border border-orange-500/20;
+  }
+  
+  .severity-medium {
+    @apply bg-yellow-500/10 text-yellow-400 border border-yellow-500/20;
+  }
+  
+  .severity-low {
+    @apply bg-blue-500/10 text-blue-400 border border-blue-500/20;
+  }
+  
+  .status-active {
+    @apply bg-green-500/10 text-green-400 border border-green-500/20;
+  }
+  
+  .status-inactive {
+    @apply bg-gray-500/10 text-gray-400 border border-gray-500/20;
+  }
+  
+  .status-pending {
+    @apply bg-yellow-500/10 text-yellow-400 border border-yellow-500/20;
+  }
+}

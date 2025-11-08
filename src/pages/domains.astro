@@ -1,0 +1,90 @@
+---
+// src/pages/domains.astro
+import Layout from '../layouts/Layout.astro';
+import DomainCard from '../components/DomainCard.astro';
+import { getProtectedDomains } from '../lib/cosmic';
+
+const domains = await getProtectedDomains();
+
+// Sort domains: active first, then pending, then inactive
+const sortedDomains = domains.sort((a, b) => {
+  const statusOrder = { active: 0, pending: 1, inactive: 2 };
+  const statusA = a.metadata.activation_status?.key || 'inactive';
+  const statusB = b.metadata.activation_status?.key || 'inactive';
+  return statusOrder[statusA as keyof typeof statusOrder] - statusOrder[statusB as keyof typeof statusOrder];
+});
+---
+
+<Layout title="Protected Domains - WAF Security Dashboard">
+  <div class="space-y-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-4xl font-bold text-white mb-2">Protected Domains</h1>
+        <p class="text-gray-400">Manage and monitor domain protection</p>
+      </div>
+      <div class="flex items-center space-x-4">
+        <div class="bg-dark-800 px-4 py-2 rounded-lg border border-dark-700">
+          <span class="text-sm text-gray-400">Total Domains: </span>
+          <span class="text-lg font-bold text-primary-400">{domains.length}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Domain Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="stat-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-medium text-gray-400">Active</h3>
+          <span class="severity-badge status-active">
+            {domains.filter(d => d.metadata.activation_status?.key === 'active').length}
+          </span>
+        </div>
+        <div class="text-2xl font-bold text-white">
+          {domains.filter(d => d.metadata.activation_status?.key === 'active').length}
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-medium text-gray-400">Pending</h3>
+          <span class="severity-badge status-pending">
+            {domains.filter(d => d.metadata.activation_status?.key === 'pending').length}
+          </span>
+        </div>
+        <div class="text-2xl font-bold text-white">
+          {domains.filter(d => d.metadata.activation_status?.key === 'pending').length}
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-medium text-gray-400">Inactive</h3>
+          <span class="severity-badge status-inactive">
+            {domains.filter(d => d.metadata.activation_status?.key === 'inactive').length}
+          </span>
+        </div>
+        <div class="text-2xl font-bold text-white">
+          {domains.filter(d => d.metadata.activation_status?.key === 'inactive').length}
+        </div>
+      </div>
+    </div>
+
+    <!-- Domains List -->
+    {sortedDomains.length === 0 ? (
+      <div class="stat-card text-center py-12">
+        <svg class="w-16 h-16 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <h3 class="text-xl font-semibold text-white mb-2">No Protected Domains</h3>
+        <p class="text-gray-400">Add domains to start monitoring and protection</p>
+      </div>
+    ) : (
+      <div class="grid grid-cols-1 gap-6">
+        {sortedDomains.map(domain => (
+          <DomainCard domain={domain} />
+        ))}
+      </div>
+    )}
+  </div>
+</Layout>

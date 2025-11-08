@@ -1,0 +1,90 @@
+---
+// src/pages/patterns.astro
+import Layout from '../layouts/Layout.astro';
+import PatternCard from '../components/PatternCard.astro';
+import { getAttackPatterns } from '../lib/cosmic';
+
+const patterns = await getAttackPatterns();
+
+// Group patterns by category
+const patternsByCategory = patterns.reduce((acc, pattern) => {
+  const category = pattern.metadata.attack_category?.value || 'Other';
+  if (!acc[category]) acc[category] = [];
+  acc[category].push(pattern);
+  return acc;
+}, {} as Record<string, typeof patterns>);
+
+const enabledCount = patterns.filter(p => p.metadata.enabled).length;
+---
+
+<Layout title="Attack Patterns - WAF Security Dashboard">
+  <div class="space-y-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-4xl font-bold text-white mb-2">Attack Patterns</h1>
+        <p class="text-gray-400">Detection rules and mitigation strategies</p>
+      </div>
+      <div class="flex items-center space-x-4">
+        <div class="bg-dark-800 px-4 py-2 rounded-lg border border-dark-700">
+          <span class="text-sm text-gray-400">Enabled: </span>
+          <span class="text-lg font-bold text-green-400">{enabledCount}</span>
+          <span class="text-sm text-gray-400"> / {patterns.length}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pattern Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div class="stat-card">
+        <h3 class="text-sm font-medium text-gray-400 mb-2">Total Patterns</h3>
+        <div class="text-2xl font-bold text-white">{patterns.length}</div>
+      </div>
+
+      <div class="stat-card">
+        <h3 class="text-sm font-medium text-gray-400 mb-2">Enabled</h3>
+        <div class="text-2xl font-bold text-green-400">{enabledCount}</div>
+      </div>
+
+      <div class="stat-card">
+        <h3 class="text-sm font-medium text-gray-400 mb-2">Categories</h3>
+        <div class="text-2xl font-bold text-primary-400">{Object.keys(patternsByCategory).length}</div>
+      </div>
+
+      <div class="stat-card">
+        <h3 class="text-sm font-medium text-gray-400 mb-2">Critical Severity</h3>
+        <div class="text-2xl font-bold text-red-400">
+          {patterns.filter(p => p.metadata.severity_level?.key === 'critical').length}
+        </div>
+      </div>
+    </div>
+
+    <!-- Patterns by Category -->
+    {patterns.length === 0 ? (
+      <div class="stat-card text-center py-12">
+        <svg class="w-16 h-16 text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <h3 class="text-xl font-semibold text-white mb-2">No Attack Patterns</h3>
+        <p class="text-gray-400">Detection patterns will appear here</p>
+      </div>
+    ) : (
+      <div class="space-y-8">
+        {Object.entries(patternsByCategory).map(([category, categoryPatterns]) => (
+          <div>
+            <h2 class="text-2xl font-bold text-white mb-4 flex items-center">
+              <span class="w-1 h-8 bg-primary-500 rounded mr-3"></span>
+              {category}
+              <span class="ml-3 text-sm font-normal text-gray-400">({categoryPatterns.length})</span>
+            </h2>
+            <div class="grid grid-cols-1 gap-4">
+              {categoryPatterns.map(pattern => (
+                <PatternCard pattern={pattern} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</Layout>
